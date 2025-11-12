@@ -2,8 +2,8 @@
 # @Author: Zihang Zhen
 # @Mail: zzihang@foxmail.com
 # @Date: 2025-11-12 14:34:24
-# @LastEditors: Zihang Zhen
-# @LastEditTime: 2025-11-12 15:03:43
+ # @LastEditors: Zihang Zhen
+ # @LastEditTime: 2025-11-12 15:16:16
 # @Description:
 """
 
@@ -269,7 +269,7 @@ def generate_response_qwen(messages, model, processor, tokenizer):
                 if tokenizer.pad_token_id is not None
                 else tokenizer.eos_token_id
             ),
-            # "eos_token_id": tokenizer.eos_token_id,# 触发github的密钥检测了，强行被注释
+            "eos_token_id": tokenizer.eos_token_id,
         }
 
         # 推理
