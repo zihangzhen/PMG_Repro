@@ -1,0 +1,214 @@
+# =================================================================================
+# 统一配置 - YAML版本
+# 相比JSON，YAML支持注释，更易于理解和维护。
+# =================================================================================
+
+# ---------------------------------------------------------------------------------
+# 环境配置 (environment)
+# ---------------------------------------------------------------------------------
+environment:
+  cuda_visible_devices: null
+  python_path: "/home/ud202481595/pmg"
+
+  # 可复现性设置
+  seed: 2024
+  deterministic: true
+  benchmark: false
+
+  # 内存管理
+  memory_cleanup_threshold: 0.95 # e.g. 0.95 means clean up at 95% memory usage
+  aggressive_cleanup: false
+
+# ---------------------------------------------------------------------------------
+# 路径配置: 定义所有基础根目录，其他路径配置将引用这些变量。
+# 占位符语法: {placeholder_name}
+# ---------------------------------------------------------------------------------
+paths:
+  data_root: "/data-nfs/gpu3/.tmp/data/dataset"          # 数据集和缓存的根目录
+  output_root: "/data-nfs/gpu3/.tmp/data/outputs/movie-wo-target"  # 所有训练输出的根目录（日志、checkpoint等）
+  models_root: "/data-nfs/gpu3/.tmp/model"        # 预训练模型的根目录
+
+# ---------------------------------------------------------------------------------
+# 模型配置 (model)
+# ---------------------------------------------------------------------------------
+model:
+  # 基础模型路径
+  llama_model_path: "{models_root}/models--meta-llama--Llama-2-7b-chat-hf/snapshots/model"
+  sd_model_id: "{models_root}/models--runwayml--stable-diffusion-v1-5/snapshots/model"
+
+  # LoRA 配置 (可选)
+  lora_path: "{models_root}/SD/80s_Movie_Poster_Style_v1.5.safetensors"   # LoRA权重文件路径 (.safetensors), null表示不使用
+  lora_multiplier: 1.0 # LoRA权重因子
+
+  # PMG模型参数
+  num_image_prompt: 8
+  num_prefix_prompt: 8
+
+  # 编码参数
+  num_encoded_tokens: 40
+
+  # 推理参数
+  num_inference_steps: 40
+  guidance_scale: 7.5
+  generated_size: [768, 512] # [height, width]
+
+  # 多图生成配置 (仅测试模式)
+  clip_model_name: "/data-nfs/gpu0/ud202481595/.cache/huggingface/hub/models--openai--clip-vit-base-patch32/snapshots/model" #"openai/clip-vit-base-patch32"
+  test_num_candidates: 5  # 测试时生成的候选图片数量
+  use_clip_selection: true  # 是否使用CLIP分数选择最佳图片
+
+  # 精度配置
+  precision: "float16" # 支持 "float32", "bfloat16", "float16" - 修改为 float16 以避免 BFloat16 不支持错误
+
+# ---------------------------------------------------------------------------------
+# 训练配置 (training)
+# ---------------------------------------------------------------------------------
+training:
+  # 核心训练参数
+  batch_size: 1
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  min_lr: 1.0e-7
+  max_steps: null
+  max_epochs: 200
+
+  # 损失函数权重
+  negative_sample_weight: 0.5
+  uncond_prob: 0.1
+  margin: 0.5
+
+  # 优化器与调度器
+  optimizer: "adamw"   # 使用AdamW优化器
+  scheduler: "linear"  # 使用简单的线性学习率调度器
+
+  # AdamW优化器参数
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  adam_weight_decay: 0.01
+
+  # 学习率调度器参数
+  lr_warmup_steps: 100  # warmup步数
+  lr_scheduler: "linear"  # 线性衰减
+
+  # 梯度相关配置
+  gradient_clip_val: null # e.g., 1.0 or null to disable
+  accumulate_grad_batches: 1  # 梯度累积步数
+
+  # 验证配置
+  val_check_interval: null # every 0.5 epochs (整数表示每N个step验证一次，浮点数表示每f%个epoch验证一次)
+  check_val_every_n_epoch: 2 # 每N个epoch验证一次（未使用，val_check_interval优先级更高）
+  limit_val_batches: 1.0  # use 100% of validation data
+  vaild_image_num: 1      # 验证时生成的图像数量(未使用)
+
+  # 检查点保存策略
+  save_every_n_epochs: 1
+  keep_top_k_checkpoints: -1 # -1 to keep all
+  monitor_metric: "train_loss"
+
+  # 批处理大小配置
+  train_batch_size: 1
+  vaild_batch_size: 1
+  test_batch_size: 1
+
+  # 数据加载器配置
+  dataloader_num_workers: 16
+
+  # 关键词配置
+  style_keyword_num: 5    # 风格关键词数量
+  target_keyword_num: 5   # 目标关键词数量
+
+# ---------------------------------------------------------------------------------
+# 数据配置 (data)
+# ---------------------------------------------------------------------------------
+data:
+  scene: "movie"
+  dataset_mode: "train"
+  movie_dataset_base_path: "{data_root}/movielens"
+  pog_dataset_base_path: "{data_root}/pog"
+  dataset_base_path: "{data.movie_dataset_base_path}" # 数据集根目录, 修改scene需要替换
+
+  # MovieLens数据集路径
+  movie_path: "{data.movie_dataset_base_path}/movies.csv"
+  rating_path: "{data.movie_dataset_base_path}/ratings.csv"
+  link_path: "{data.movie_dataset_base_path}/links.csv"
+
+  user_summary_path: "{data.movie_dataset_base_path}/user_info.json"
+  movie_info_path: "{data.movie_dataset_base_path}/movies_info.json"
+  caption_path: "{data.movie_dataset_base_path}/utils/captions.json"
+
+  # POG数据集路径
+  outfit_data_path: "{data.pog_dataset_base_path}/outfit_data.txt"
+  item_data_path: "{data.pog_dataset_base_path}/item_info_1200.json"
+  user_data_path: "{data.pog_dataset_base_path}/user_info_1200.json"
+
+  # 数据缓存路径
+  image_dir: "{data.dataset_base_path}/images/"
+  reference_dir: "{data.dataset_base_path}/references/"
+  cache_dir: "{data.dataset_base_path}/cache/"
+  valid_data_path: "{data.dataset_base_path}/valid_data.txt"
+
+    # TMDB API Key
+  tmdb_api_key: "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI4YmZkY2ZlNTk4ZDAxMWJhMmM5ZDBiNDFkMjE3MTUzZSIsIm5iZiI6MTczMzQ3NDc4MC43MjgsInN1YiI6IjY3NTJiOWRjMTIzNGI5OWE5NDc0MDZhZCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.krDjoeQZRjbaZXpUHUq1hHdRsAvsWujbAh3pDXyTvIo"
+
+  # 负采样策略
+  num_negatives: 1
+  use_augmentation: true
+  augmentation_factor: 2
+
+  # 数据集划分比例配置
+  # 默认二分割：train_ratio + val_ratio = 1.0, test_ratio = 0.0
+  # 三分割示例：train_ratio: 0.8, val_ratio: 0.1, test_ratio: 0.1
+  train_ratio: 0.8
+  val_ratio: 0.05
+  test_ratio: 0.15
+  random_seed: "{environment.seed}"
+
+  # Dataloader基础配置
+  num_workers: 0
+  pin_memory: false
+  shuffle: true
+
+# ---------------------------------------------------------------------------------
+# 分布式训练配置 (distributed)
+# ---------------------------------------------------------------------------------
+distributed:
+  devices: 1
+  accelerator: "gpu"
+  strategy: "ddp" # "ddp", "fsdp", etc.
+  precision: "16" #"bf16-mixed" "32"
+  sync_batchnorm: true
+  find_unused_parameters: false  # 设置为false避免性能警告
+
+# ---------------------------------------------------------------------------------
+# 日志配置 (logging)
+# ---------------------------------------------------------------------------------
+logging:
+  output_dir: "{output_root}/pmg/{data.scene}"
+  checkpoints_dir: "{logging.output_dir}/checkpoints"
+  logs_dir: "{logging.output_dir}/log"
+  tensorboard_log_dir: "{logging.output_dir}/tensorboard"
+  log_every_n_steps: 1
+  print_level: "INFO" # "DEBUG", "INFO", "WARNING", "ERROR"
+
+  # TensorBoard版本管理
+  enable_version_management: true  # 启用版本管理
+  auto_version: true  # 自动版本号
+
+  # 性能监控
+  monitor_memory: false
+
+  # 验证样本日志配置已移至training部分
+
+# ---------------------------------------------------------------------------------
+# 恢复训练配置 (resume)
+# ---------------------------------------------------------------------------------
+resume:
+  auto_resume: false
+  resume_from_checkpoint: null # or a specific path to a .ckpt file
+  prefer_latest: false
+  strict_loading: false
+
+  # 是否重置状态
+  reset_optimizer: false
+  reset_lr_scheduler: false

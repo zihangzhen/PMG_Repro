@@ -1,0 +1,144 @@
+# 火山方舟批量推理配置文件
+
+# 火山方舟API配置
+volcengine:
+  # 模型端点ID (必需)
+  model_endpoint: ""
+
+  # API密钥 (可选，建议通过环境变量VOLCENGINE_API_KEY设置)
+  api_key: null
+
+  task_type: "both" # both,style_kw
+
+  # 多进程配置
+  multiprocessing:
+    # 工作进程数 (建议设置为CPU核心数的2-4倍)
+    num_worker_processes: 32
+
+    # 每个进程的最大并发数 (建议256-512)
+    max_concurrency_per_process: 256
+
+    # 队列最大大小
+    queue_maxsize: 512
+
+# 硅基流动API配置
+siliconflow:
+
+  model: "Pro/Qwen/Qwen2.5-VL-7B-Instruct"
+
+  task_type: "both" # both, style_kw, item_kw
+
+
+# 数据路径配置
+data:
+  # 数据根目录style_from_local
+  data_root: "/data-nfs/gpu3/.tmp/data/dataset"
+
+  # 用户信息文件路径
+  user_info_path: "/data-nfs/gpu3/.tmp/data/dataset/pmg-movies/user_info.json"
+
+  # 电影信息文件路径
+  movie_info_path: "/data-nfs/gpu3/.tmp/data/dataset/pmg-movies/movies_info.json"
+
+  # 链接文件路径 (用于ID映射)
+  links_path: "/data-nfs/gpu3/.tmp/data/dataset/ml-latest-small/links.csv"
+
+  image_dir: "/data-nfs/gpu3/.tmp/data/dataset/pog/images/"
+
+  pog_dataset_base_path: "/data-nfs/gpu3/.tmp/data/dataset/pog/"
+
+  user_info_path: "/data-nfs/gpu3/.tmp/data/dataset/pog/user_info_1200.json"
+
+  item_info_path: "/data-nfs/gpu3/.tmp/data/dataset/pog/item_info_1200.json"
+
+# 缓存配置
+cache:
+  # 缓存目录
+  cache_dir: "./cache"
+
+  # 是否启用缓存
+  enabled: true
+
+  # 缓存版本
+  version: "v1.0"
+
+  # 是否优先使用内存缓存
+  use_memory_first: false
+
+# 推理配置
+inference:
+  # 场景类型
+  scene: "POG"
+
+  # 风格关键词数量
+  style_keyword_num: 20
+
+  # 目标关键词数量
+  target_keyword_num: 20
+
+  # 测试模式：限制处理的用户数量（用于快速测试，设置为null或0表示处理所有用户）
+  test_limit: null
+
+  # API调用参数
+  api_params:
+    max_tokens: 2048
+    temperature: 0.5
+    top_p: 0.9
+    image_max_size: [768, 512]  # 使用YAML列表格式，会被转换为元组
+    image_quality: 85
+
+  # 超时设置 (秒)
+  timeout: 600
+
+# 输出配置
+output:
+  # 默认输出目录
+  output_dir: "./output/volcengine_batch"
+
+  # 输出文件格式
+  format: "json"
+
+  # 是否包含原始响应
+  include_raw_response: true
+
+  # 是否保存详细日志
+  save_detailed_logs: true
+
+# 日志配置
+logging:
+  # 日志级别 (DEBUG, INFO, WARNING, ERROR)
+  level: "INFO"
+
+  # 是否启用进度显示
+  show_progress: true
+
+  # 统计信息显示间隔
+  stats_interval: 10
+
+# 错误处理配置
+error_handling:
+  # 最大重试次数
+  max_retries: 3
+
+  # 重试间隔 (秒)
+  retry_interval: 1.0
+
+  # 是否在出错时继续处理其他任务
+  continue_on_error: true
+
+  # 错误日志文件
+  error_log_file: "./logs/volcengine_batch_errors.log"
+
+# 性能优化配置
+performance:
+  # 批处理大小
+  batch_size: 100
+
+  # 内存使用限制 (MB)
+  memory_limit: 4096
+
+  # 是否启用性能监控
+  enable_monitoring: false
+
+  # 监控报告间隔 (秒)
+  monitoring_interval: 30
